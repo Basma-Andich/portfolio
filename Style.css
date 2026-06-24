@@ -1,0 +1,14 @@
+body {
+    padding-top: 70px;
+    padding-bottom: 70px;
+}
+
+main {
+    min-height: 200vh;
+    background-color: #f8f9fa;
+    padding: 20px;
+}
+
+header, footer {
+    z-index: 1000;
+}
