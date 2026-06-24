@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NASA foto's van de dag</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Georgia, serif;
+      background: #0a0a1a;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      color: #ffffff;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    p.subtitel {
+      color: #888;
+      margin-bottom: 30px;
+      text-align: center;
+    }
+
+    button {
+      background: #1a6fff;
+      color: white;
+      border: none;
+      padding: 12px 28px;
+      font-size: 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-bottom: 40px;
+      transition: background 0.2s;
+    }
+
+    button:hover {
+      background: #0050cc;
+    }
+
+    button:disabled {
+      background: #444;
+      cursor: not-allowed;
+    }
+
+    #kaart {
+      max-width: 800px;
+      width: 100%;
+      background: #12122a;
+      border-radius: 16px;
+      overflow: hidden;
+      display: none;
+    }
+
+    #kaart img, #kaart iframe {
+      width: 100%;
+      max-height: 500px;
+      object-fit: cover;
+      display: block;
+    }
+
+    #kaart iframe {
+      height: 450px;
+      border: none;
+    }
+
+    .info {
+      padding: 24px;
+    }
+
+    .datum {
+      font-size: 0.85rem;
+      color: #666;
+      margin-bottom: 8px;
+    }
+
+    .titel {
+      font-size: 1.4rem;
+      color: #ffffff;
+      margin-bottom: 16px;
+    }
+
+    .uitleg {
+      line-height: 1.7;
+      color: #aaa;
+      font-size: 0.95rem;
+    }
+
+    #fout {
+      color: #ff6b6b;
+      display: none;
+      text-align: center;
+    }
+
+    .laden {
+      color: #666;
+      display: none;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    #achtergrond-knop {
+      background: #2a2a4a;
+      color: #aaa;
+      font-size: 0.9rem;
+      padding: 10px 20px;
+      margin: 16px 24px 24px;
+      display: none;
+    }
+
+    #achtergrond-knop:hover {
+      background: #3a3a6a;
+    }
+
+    #achtergrond-melding {
+      padding: 0 24px 20px;
+      font-size: 0.85rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🔭 NASA foto's van de dag</h1>
+  <p class="subtitel">Elke klik laat een willekeurige ruimtefoto zien</p>
+
+  <button id="knop" onclick="laadFoto()">Laad een ruimtefoto</button>
+
+  <p class="laden" id="laden">Even laden...</p>
+  <p id="fout"></p>
+
+  <div id="kaart">
+    <div id="media"></div>
+    <div class="info">
+      <p class="datum" id="datum"></p>
+      <p class="titel" id="titel"></p>
+      <p class="uitleg" id="uitleg"></p>
+    </div>
+    <button id="achtergrond-knop" onclick="stelInAlsAchtergrond()">🖥️ Stel in als bureaublad achtergrond</button>
+    <p id="achtergrond-melding"></p>
+  </div>
+
+  <script>
+    const API_KEY = 'vwAlp4w2iUBPtgkyhOecDRUIZkowHODYG3JW1oBa';
+    let huidigeAfbeeldingUrl = null;
+
+    async function laadFoto() {
+      const knop = document.getElementById('knop');
+      const laden = document.getElementById('laden');
+      const fout = document.getElementById('fout');
+      const kaart = document.getElementById('kaart');
+      const achtergrondKnop = document.getElementById('achtergrond-knop');
+      const melding = document.getElementById('achtergrond-melding');
+
+      knop.disabled = true;
+      laden.style.display = 'block';
+      fout.style.display = 'none';
+      kaart.style.display = 'none';
+      achtergrondKnop.style.display = 'none';
+      melding.style.display = 'none';
+      huidigeAfbeeldingUrl = null;
+
+      try {
+        const antwoord = await fetch(
+          `https://api.nasa.gov/planetary/apod?api_key=${API_KEY}&count=1`
+        );
+
+        if (!antwoord.ok) throw new Error('API-fout');
+
+        const data = await antwoord.json();
+        const foto = data[0];
+
+        const media = document.getElementById('media');
+
+        if (foto.media_type === 'video') {
+          media.innerHTML = `<iframe src="${foto.url}" allowfullscreen></iframe>`;
+          achtergrondKnop.style.display = 'none';
+        } else {
+          const url = foto.hdurl || foto.url;
+          media.innerHTML = `<img src="${url}" alt="${foto.title}">`;
+          huidigeAfbeeldingUrl = url;
+          achtergrondKnop.style.display = 'block';
+        }
+
+        document.getElementById('datum').textContent = foto.date;
+        document.getElementById('titel').textContent = foto.title;
+        document.getElementById('uitleg').textContent = foto.explanation;
+
+        kaart.style.display = 'block';
+
+      } catch (e) {
+        fout.textContent = 'Er ging iets mis. Probeer het opnieuw.';
+        fout.style.display = 'block';
+      } finally {
+        knop.disabled = false;
+        laden.style.display = 'none';
+      }
+    }
+
+    async function stelInAlsAchtergrond() {
+      if (!huidigeAfbeeldingUrl) return;
+
+      const knop = document.getElementById('achtergrond-knop');
+      const melding = document.getElementById('achtergrond-melding');
+
+      knop.disabled = true;
+      knop.textContent = '⏳ Bezig...';
+      melding.style.display = 'none';
+
+      try {
+        const antwoord = await fetch('http://localhost:3000/achtergrond', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: huidigeAfbeeldingUrl })
+        });
+
+        const resultaat = await antwoord.json();
+
+        if (resultaat.succes) {
+          melding.textContent = '✅ Achtergrond ingesteld!';
+          melding.style.color = '#4caf50';
+        } else {
+          throw new Error(resultaat.fout);
+        }
+      } catch (e) {
+        melding.textContent = '❌ Mislukt. Draait server.js? Zie de terminal.';
+        melding.style.color = '#ff6b6b';
+      } finally {
+        melding.style.display = 'block';
+        knop.disabled = false;
+        knop.textContent = '🖥️ Stel in als bureaublad achtergrond';
+      }
+    }
+
+    laadFoto();
+  </script>
+
+</body>
+</html>
